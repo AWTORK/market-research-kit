@@ -1,0 +1,2 @@
+# Only trends.py google/related needs a package; every other tool is standard library.
+trendspy>=0.1.6

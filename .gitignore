@@ -1,0 +1,19 @@
+# Secrets and personal profile (copy the .example files)
+.env
+OWNER.md
+
+# Caches, clones and local MCP servers
+.cache/
+repos/
+mcp/
+__pycache__/
+*.pyc
+
+# Your research stays on your machine by default.
+# To sync it between computers, keep it in a separate PRIVATE repo (see README).
+library/*
+!library/.gitkeep
+inbox/*
+!inbox/.gitkeep
+INDEX.md
+API-SCORECARD.md
