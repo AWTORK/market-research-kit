@@ -39,6 +39,8 @@ python tools/signals.py github "<query>" --n 20 --min-stars 100   # rank repos
 python tools/signals.py repo owner/name owner/name                # health: commits/90d, contributors, bus factor, releases, issues
 python tools/signals.py hn "<query>" --n 20 [--comments]          # launches, reception, complaints
 python tools/signals.py appstore "<query>" --n 25                 # iOS apps: rating counts, price, age, last update
+python tools/signals.py reviews "<app or id>" --pages 10 --max-stars 3   # up to 500 recent App Store reviews, complaints only
+python tools/signals.py reddit "<query>" --sub <subreddit> [--comments]  # Reddit, with the Arctic Shift archive as fallback
 python tools/signals.py npm <pkg> <pkg>                           # 30 day downloads
 python tools/signals.py pypi <pkg>
 python tools/signals.py wayback <domain> <domain>                 # first seen, months captured

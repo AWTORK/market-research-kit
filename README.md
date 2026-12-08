@@ -6,7 +6,8 @@ spec, plus trend tracking and a full "what should I build" pipeline.
 
 The bar: an analyst who has to defend every number in front of a skeptical partner. Every claim
 is cited and tiered, every number shows its arithmetic, a skeptic and a verifier attack the draft,
-and a done gate decides when the research is finished.
+and a done gate decides when the research is finished: it fails a deep report whose findings rest
+on fewer than three sources, or on no primary source.
 
 ## What You Get
 
@@ -89,6 +90,8 @@ python tools/signals.py github "deep research agent" --min-stars 100   # needs g
 python tools/signals.py repo owner/name                                # repo health, bus factor
 python tools/signals.py hn "claude code skills" --comments
 python tools/signals.py appstore "habit tracker"
+python tools/signals.py reviews "HabitKit" --max-stars 3       # up to 500 App Store reviews, complaints only
+python tools/signals.py reddit "habit tracker" --sub productivity   # with an archive fallback
 python tools/signals.py npm react-email resend
 python tools/signals.py wayback example.com
 

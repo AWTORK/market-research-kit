@@ -21,7 +21,7 @@ Get-ChildItem (Join-Path $root ".claude\skills") -Directory | ForEach-Object {
         $item = Get-Item $link -Force
         if ($item.Target -and ($item.Target -eq $_.FullName -or $item.Target -contains $_.FullName)) { Write-Output "skill $($_.Name): already linked"; return }
         if (-not $Force) { Write-Output "skill $($_.Name): $link already exists, left alone (use -Force to replace)"; return }
-        if ($item.LinkType) { $item.Delete() } else { Remove-Item $link -Recurse -Force }
+        if ($item.LinkType) { $item.Delete() } else { $bak = "$link.bak-$(Get-Date -Format yyyyMMddHHmmss)"; Rename-Item $link $bak; Write-Output "skill $($_.Name): old folder kept as $bak" }
     }
     New-Item -ItemType Junction -Path $link -Target $_.FullName | Out-Null
     Write-Output "skill $($_.Name): linked"

@@ -18,7 +18,9 @@ for d in "$ROOT"/.claude/skills/*/; do
   name="$(basename "$d")"; link="$HOME/.claude/skills/$name"; target="${d%/}"
   if [ -L "$link" ] && [ "$(readlink "$link")" = "$target" ]; then echo "skill $name: already linked"; continue; fi
   if [ -e "$link" ] || [ -L "$link" ]; then
-    if [ "$FORCE" = 1 ]; then rm -rf "$link"; else echo "skill $name: $link already exists, left alone (use --force)"; continue; fi
+    if [ "$FORCE" = 1 ]; then
+      if [ -L "$link" ]; then rm "$link"; else mv "$link" "$link.bak-$(date +%Y%m%d%H%M%S)"; echo "skill $name: old folder kept as a .bak copy"; fi
+    else echo "skill $name: $link already exists, left alone (use --force)"; continue; fi
   fi
   ln -s "$target" "$link"; echo "skill $name: linked"
 done

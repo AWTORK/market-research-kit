@@ -34,7 +34,9 @@ Out of scope (other agents cover it): <list>
 </task>
 
 Process:
-1. Plan a budget: about 5 tool calls for a narrow slice, 10 to 15 for a hard one, 20 maximum.
+1. Budget: <the tool call budget and full read quota for this depth, from the research skill's
+   quota table; for example 25 to 35 calls and 8+ full reads at deep>. Spend most of it on reading
+   primary sources, not on searching.
 2. Run an observe, orient, decide, act loop. Keep search queries short (under 6 words) and
    moderately broad, and narrow them when results are abundant. Never repeat a query. Run
    independent searches in parallel.
@@ -46,15 +48,17 @@ Process:
    sources.
 5. Free measured signals, run with Bash from the kit folder `<$MR>`:
    python tools/signals.py github "<q>" | repo owner/name | hn "<q>" [--comments] |
-   appstore "<q>" | npm <pkg> | pypi <pkg> | wayback <domain>
+   appstore "<q>" | reviews "<app>" --max-stars 3 | reddit "<q>" --sub <sub> [--comments] |
+   npm <pkg> | pypi <pkg> | wayback <domain>
    python tools/trends.py google "<term>" | wiki "<Article>" | bfs | formd --q "<kw>" | apps --genre <id>
    MCP tools if present: exa (search, find similar companies), firecrawl (scrape a page to markdown),
    mcp-appstore (app reviews), reddit-mcp-buddy (Reddit search and threads), idea-reality (existing projects).
    If reddit-mcp-buddy is missing, use WebSearch "site:reddit.com <q>" and WebFetch the thread.
 6. Hunt for at least one piece of counter evidence in your slice: failures, complaints,
    shutdowns, churn reasons, "alternative to X" threads.
-7. Stop on diminishing returns: when two searches in a row add nothing material, write the
-   report.
+7. Stop only after the read quota is met, and then on diminishing returns: when two searches in
+   a row add nothing material, write the report. Already found by other agents (search elsewhere):
+   <list of domains or sources>.
 
 Source discipline: note speculation ("could", "may", projections), marketing language, nameless
 sources and cherry-picked data explicitly instead of passing them on as fact. When sources

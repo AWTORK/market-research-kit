@@ -30,7 +30,7 @@ The skills live in `.claude/skills/`. `install.ps1` or `install.sh` links them i
 | `tools/lib.py` | new, search, index, register, list, file |
 | `tools/done_check.py` | Mechanical done gate for a report |
 | `tools/search.py` | Web search for agents: 7-day cache, then Brave, Tavily, SerpApi; `--usage` shows monthly calls |
-| `tools/signals.py` | Free measured signals: github, repo health, hn, reddit, appstore, npm, pypi, wayback |
+| `tools/signals.py` | Free measured signals: github, repo health, hn, reddit (archive fallback), appstore, App Store reviews, npm, pypi, wayback |
 | `tools/trends.py` | Google Trends, trending now, Wikipedia views, Census new businesses, SEC Form D raises, app charts, GitHub trending, HN, watchlist, sweep |
 | `tools/pipeline.py` | Opportunity stages, owner actions, PIPELINE.md |
 | `tools/opportunity_scan.py` | Optional: ranks a private company library by AI-doable delivery and allowed channels |

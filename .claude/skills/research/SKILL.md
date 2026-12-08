@@ -32,6 +32,18 @@ Pick from the user's words and the stakes, state it in one line, and go.
 | deep | **default** when it feeds a build, money or a team decision | 5 to 8 sub questions, 4 to 8 researchers across perspectives, 2 to 3 gap loops, skeptic and verifier, 40+ sources |
 | max | "MIT level", "go all out", "exhaustive", high stakes | deep plus a quantitative model with scenarios, primary signal pulls, triangulated sizing, 60+ sources |
 
+Quotas that make the depth real (the done gate checks the ones a script can see):
+
+| Depth | Tool calls per agent | Full reads of primary sources per agent | Voice of customer | Sources per key finding | Agent notes in `raw/` |
+|---|---|---|---|---|---|
+| quick | none | 2 to 3 by the lead | optional | 1 | none |
+| standard | 15 to 20 | 5+ | 15+ verbatim quotes from 2+ channels | 2+ | 2+ |
+| deep | 25 to 35 | 8+ | 30+ quotes from 3+ channels, including 1 to 3 star reviews | 3+, 1 tier A or B, 2+ domains | 4+, plus `coverage.md` |
+| max | 35 to 50 | 12+ | 60+ quotes from 4+ channels, a pain ranking with counts | 3+, 1 tier A or B, 2+ domains | 6+, plus `coverage.md` |
+
+A "full read" means the page or document is opened and read (WebFetch, firecrawl), not judged by
+its search snippet.
+
 A multi agent Workflow is used only if the user opts in explicitly (says "use a workflow" or
 "ultracode"). Otherwise use the Agent tool, several calls in one message so they run in parallel.
 
@@ -91,20 +103,49 @@ servers where they fit: exa (search, similar companies), firecrawl (read pricing
 mcp-appstore (app reviews), reddit-mcp-buddy (threads), idea-reality (does it already exist).
 For any "is it growing" claim, apply the trends playbook's rule of 3 agreeing signals.
 
+Mine primary data directly instead of quoting others' summaries of it:
+- `signals.py reviews "<app>" --pages 10 --max-stars 3` for up to 500 recent App Store reviews of
+  each top competitor; code the complaints into a pain ranking with counts.
+- `signals.py reddit "<q>" --sub <subreddit> [--comments]` (falls back to the Arctic Shift archive)
+  and the reddit MCP for threads in the communities where buyers gather.
+- `signals.py appstore`, `npm`, `pypi`, `github`, `repo` for traction; `wayback` for age and price
+  history; `trends.py formd`, `bfs` for money and supply.
+
 Save raw material worth keeping (long quotes, data pulls, tables) into the report's `raw/` folder.
-Log every source in `sources.md` with its tier as you go.
+Log every source in `sources.md` with its tier and URL as you go (the done gate reads the URL to
+check that a finding's sources are independent).
+
+**Spot check the agents.** Before using an agent's return, open 2 or 3 of its cited sources
+yourself. If a claim is not there, send the agent back, and treat the rest of its numbers as
+unverified until the verifier clears them.
 
 ## Phase 3: Gap loop and done gate
 
-After each round, build the coverage matrix: sub questions as rows; columns for status (answered /
-partial / open), source count, independent source count, best tier, and confidence.
+After each round, update the coverage ledger in `raw/coverage.md`: sub questions as rows;
+columns for status (answered / partial / open), source count, independent source count, best
+tier, confidence, and the round it last changed. Below the table, log per round: new entities,
+new numbers and new arguments found. Saturation is when that count is zero or close to it.
 Then, per `references/rigor.md`:
 1. **Gaps**: for each partial or open row write 1 to 3 targeted follow up queries (different
    wording, different channel, a primary source). Include at least one query hunting for counter
    evidence ("X failed", "X alternative", "why I stopped using X", "X lawsuit", "X shut down").
 2. **Saturation**: the round is saturated when the new searches add no material entity, number or
    argument. Record what the last round found.
-3. **Stop** when the done gate passes, or the depth budget is spent. If stopping on budget,
+3. **Second wave.** At deep and max, do not close gaps by searching alone: launch a new round of
+   agents, each owning a cluster of gaps, with the follow up queries and the channels that have
+   not been tried. Give each the list of sources already found so they search elsewhere.
+4. **Depth multipliers.** Before declaring saturation at deep or max, try the ones that fit:
+   - *Primary data:* pull it (reviews, rating counts, filings, downloads) rather than citing a
+     summary of it.
+   - *History:* Wayback captures of competitors' pricing and feature pages, to see what they
+     tried and dropped.
+   - *International:* search in the top 1 or 2 non-English markets, in their language.
+   - *Adjacent questions:* one step upstream (what the buyer does before) and downstream (what
+     they do after), where competitors and substitutes hide.
+   - *People:* founder interviews, podcasts and conference talks from the leaders, which say
+     how they really got customers.
+   - *Failure:* the strongest dead competitor, read to the post mortem.
+5. **Stop** when the done gate passes, or the depth budget is spent. If stopping on budget,
    everything unfinished moves to Open Questions with the cheapest way to close it.
 
 ## Phase 4: Challenge (deep and max)

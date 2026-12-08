@@ -95,7 +95,7 @@ def cmd_new(a):
                 .replace("{{question}}", a.question or a.title))
     (folder / "report.md").write_text(body, encoding="utf-8")
     (folder / "sources.md").write_text(
-        f"# Sources: {a.title}\n\n| # | Source | Type | Date | Tier | Used for |\n|---|---|---|---|---|---|\n",
+        f"# Sources: {a.title}\n\n| # | Source | URL | Type | Date | Tier | Used for |\n|---|---|---|---|---|---|---|\n",
         encoding="utf-8")
     print(folder)
 

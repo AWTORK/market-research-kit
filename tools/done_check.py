@@ -15,6 +15,22 @@ ROOT = Path(__file__).resolve().parent.parent
 REQUIRED = ["Bottom Line", "The Question", "Key Findings", "Landscape", "Counter Evidence",
             "Open Questions", "Method", "Build Handoff"]
 MIN_SOURCES = {"quick": 5, "standard": 20, "deep": 40, "max": 60}
+# per key finding: distinct sources cited, distinct domains among them
+MIN_PER_FINDING = {"quick": 1, "standard": 2, "deep": 3, "max": 3}
+MIN_RAW_NOTES = {"quick": 0, "standard": 2, "deep": 4, "max": 6}
+
+
+def source_table(stext):
+    """Map source number -> (domain, tier) from table rows (| S1 | ... |) or list rows (S1. ... | tier A)."""
+    out = {}
+    for line in stext.splitlines():
+        m = re.match(r"^\|?\s*S?(\d+)[\s.|]", line.strip())
+        if not m or not re.search(r"[|]", line):
+            continue
+        url = re.search(r"https?://(?:www\.)?([^/\s|)\]]+)", line)
+        tier = re.search(r"\|\s*(?:tier\s*)?([ABCD])\s*(?:\||$)", line, re.I)
+        out[int(m.group(1))] = ((url.group(1).lower() if url else None), (tier.group(1).upper() if tier else None))
+    return out
 
 
 def sections(text):
@@ -79,6 +95,13 @@ def main():
         warns.append(f"only {sum(t in 'AB' for t in tiers)} of {len(tiers)} sources are tier A/B")
 
     cited = set(re.findall(r"\[S(\d+)\]", text))
+    cited |= {n for grp in re.findall(r"\[(S\d+(?:\s*,\s*S\d+)+)\]", text) for n in re.findall(r"\d+", grp)}
+    table = source_table(stext)
+    dangling = sorted(int(c) for c in cited if table and int(c) not in table)
+    if dangling:
+        fails.append(f"{len(dangling)} citations point to no row in sources.md: " + ", ".join(f"S{d}" for d in dangling[:10]))
+    if table and len(cited) < len(table) / 2:
+        warns.append(f"only {len(cited)} of {len(table)} logged sources are cited; padding or unused research")
     if len(cited) < min(5, n_src):
         fails.append(f"only {len(cited)} distinct [S#] citations in report")
     kf = secs.get("Key Findings", "")
@@ -90,9 +113,30 @@ def main():
             items.append(line)
         elif items and line.strip():
             items[-1] += " " + line.strip()
-    uncited = [l for l in items if not re.search(r"\[S\d+\]", l)]
+    uncited = [l for l in items if not re.search(r"\[[^\]]*S\d+[^\]]*\]", l)]
     if uncited:
         fails.append(f"{len(uncited)} Key Findings without a citation")
+    depth = meta.get("depth", "standard")
+    need_pf = MIN_PER_FINDING.get(depth, 2)
+    thin, samesite, lowtier = [], [], []
+    for i, l in enumerate(items, 1):
+        nums = {int(n) for n in re.findall(r"S(\d+)", " ".join(re.findall(r"\[[^\]]*S\d+[^\]]*\]", l)))}
+        if not nums:
+            continue
+        if len(nums) < need_pf:
+            thin.append(i)
+        doms = {table.get(n, (None, None))[0] for n in nums} - {None}
+        if table and len(nums) >= 2 and len(doms) < min(2, len(nums)):
+            samesite.append(i)
+        if table and not any(table.get(n, (None, None))[1] in ("A", "B") for n in nums):
+            lowtier.append(i)
+    if thin:
+        msg = f"Key Findings {thin} cite fewer than {need_pf} distinct sources (depth '{depth}')"
+        (fails if depth in ("deep", "max") else warns).append(msg)
+    if samesite:
+        warns.append(f"Key Findings {samesite} rest on a single website; sources are not independent")
+    if lowtier:
+        (fails if depth in ("deep", "max") else warns).append(f"Key Findings {lowtier} have no tier A or B source")
     unconf = [l for l in items if not re.search(r"\b(High|Med|Medium|Low)\b", l, re.I)]
     if unconf:
         warns.append(f"{len(unconf)} Key Findings without a confidence label")
@@ -116,6 +160,12 @@ def main():
             warns.append(f"Method does not record the {label}")
     if meta.get("depth") in ("standard", "deep", "max") and "angle" not in method:
         warns.append("Method has no angle map (references/angles.md)")
+    raw = folder / "raw"
+    notes = [f for f in raw.glob("*") if f.is_file()] if raw.exists() else []
+    if len(notes) < MIN_RAW_NOTES.get(depth, 2):
+        warns.append(f"raw/ holds {len(notes)} files; depth '{depth}' expects at least {MIN_RAW_NOTES.get(depth, 2)} agent notes")
+    if depth in ("deep", "max") and not (raw / "coverage.md").exists():
+        warns.append("no raw/coverage.md ledger (sub question x status x sources x confidence, per round)")
     if "- [ ]" in secs.get("Done Gate", ""):
         warns.append(f"{secs['Done Gate'].count('- [ ]')} Done Gate boxes unticked")
 

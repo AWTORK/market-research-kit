@@ -21,7 +21,7 @@ app or business idea.
 
 | Angle | What "covered" means | How |
 |---|---|---|
-| Voice of customer | Quotes, pain ranking, a language map | Reviews (1 to 3 star), Reddit, HN, YouTube comments |
+| Voice of customer | Quotes, a pain ranking with counts, a language map | `signals.py reviews --max-stars 3` on each top competitor; `signals.py reddit --sub`; HN comments; YouTube comments |
 | Willingness to pay | Evidence of paying or workarounds, not complaints alone | Reviews that mention price; forum threads; competitor revenue |
 | ★ Segments | Which subgroup feels the pain most (age, life stage, device, profession), with a size for each | Surveys; Census; subreddit sizes; wearable and device data |
 | Trend and timing | Rule of 3 signals, stage label | `/trends` validate |

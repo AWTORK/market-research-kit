@@ -65,7 +65,8 @@ depth: standard
 ## Done Gate
 - [ ] Every sub question answered or listed under Open Questions with a reason
 - [ ] Coverage: at least 3 independent sources per key finding, 1 of them primary
-- [ ] Saturation: last round of searches produced no new material entities
+- [ ] Saturation: last round of searches produced no new material entities (logged in raw/coverage.md)
+- [ ] Depth quotas met for this depth (tool calls, full reads, voice of customer quotes)
 - [ ] Counter evidence searched for explicitly
 - [ ] Recency: key facts dated, anything older than 12 months flagged
 - [ ] Numbers show their arithmetic and label each input

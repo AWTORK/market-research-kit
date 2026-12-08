@@ -5,15 +5,18 @@
   python tools/signals.py github "deep research agent" [--n 15] [--min-stars 100]
   python tools/signals.py repo owner/name [owner/name ...]     # health check
   python tools/signals.py hn "claude code skills" [--n 15] [--comments]
-  python tools/signals.py reddit "product market fit tool" [--sub startups] [--n 15]
+  python tools/signals.py reddit "product market fit tool" [--sub startups] [--n 15] [--comments]
+        # falls back to the Arctic Shift archive (needs --sub) when Reddit blocks keyless calls
   python tools/signals.py appstore "habit tracker" [--n 15] [--country us]
+  python tools/signals.py reviews "<app name or id>" [--pages 10] [--max-stars 3] [--country us]
+        # up to 500 recent App Store reviews; --max-stars 3 keeps the complaints
   python tools/signals.py npm <pkg> [<pkg> ...]                # monthly downloads
   python tools/signals.py pypi <pkg> [<pkg> ...]
   python tools/signals.py wayback <domain> [<domain> ...]      # first archived date, capture count
 
 Add --json to any command for machine readable output.
 """
-import argparse, datetime as dt, json, subprocess, sys, urllib.parse, urllib.request
+import argparse, datetime as dt, json, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
 UA = {"User-Agent": "market-research-cli/1.0 (personal research)"}
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -107,15 +110,50 @@ def cmd_hn(a):
          + (f"\n    > {' '.join(r['text'].split())[:240]}" if r['text'] else ""))
 
 
+def arctic(a):
+    """Arctic Shift: a public Reddit archive. Searches need a subreddit."""
+    if not a.sub:
+        sys.exit("Reddit blocked keyless search. Rerun with --sub <subreddit> to use the Arctic Shift archive, "
+                 f"or use the reddit MCP / WebSearch 'site:reddit.com {a.query}'.")
+    kind = "comments" if a.comments else "posts"
+    field = "body" if a.comments else "title"
+    q = {"subreddit": a.sub, field: a.query, "limit": min(a.n, 100)}
+    url = f"https://arctic-shift.photon-reddit.com/api/{kind}/search?" + urllib.parse.urlencode(q)
+    for attempt in range(3):  # the archive answers 422 "Timeout, slow down" when busy
+        try:
+            data = get(url)["data"]
+            break
+        except urllib.error.HTTPError as e:
+            if e.code != 422 or attempt == 2:
+                raise RuntimeError(f"{e} (archive busy; retry in a few minutes)")
+            time.sleep(8 * (attempt + 1))
+    return [{"sub": d.get("subreddit"), "title": d.get("title") or (d.get("link_title") or ""), "score": d.get("score", 0),
+             "comments": d.get("num_comments", 0),
+             "date": dt.datetime.fromtimestamp(int(d.get("created_utc", 0))).date().isoformat(),
+             "text": (d.get("selftext") or d.get("body") or "")[:300],
+             "url": "https://reddit.com" + (d.get("permalink") or f"/comments/{d.get('link_id', '')[3:]}"),
+             "source": "arctic-shift"} for d in data]
+
+
 def cmd_reddit(a):
     base = f"https://www.reddit.com/r/{a.sub}/search.json" if a.sub else "https://www.reddit.com/search.json"
     params = {"q": a.query, "limit": a.n, "sort": a.sort, "t": a.t}
     if a.sub:
         params["restrict_sr"] = "1"
     try:
+        if a.comments:
+            raise RuntimeError("comment search goes through the archive")
         data = get(base + "?" + urllib.parse.urlencode(params))
     except Exception as e:
-        sys.exit(f"reddit blocked or failed ({e}). Fall back to WebSearch with 'site:reddit.com {a.query}'.")
+        try:
+            rows = arctic(a)
+        except SystemExit:
+            raise
+        except Exception as e2:
+            sys.exit(f"reddit blocked ({e}) and Arctic Shift failed ({e2}). Use the reddit MCP or WebSearch 'site:reddit.com {a.query}'.")
+        emit(rows, a, lambda r: f"{r['date']} r/{r['sub']:18} {r['score']:>5}up  {r['title'][:80]}\n    {r['url']}"
+             + (f"\n    > {' '.join(r['text'].split())[:240]}" if r['text'] else ""))
+        return
     rows = [{"sub": c["data"]["subreddit"], "title": c["data"]["title"], "score": c["data"]["score"],
              "comments": c["data"]["num_comments"],
              "date": dt.datetime.fromtimestamp(c["data"]["created_utc"]).date().isoformat(),
@@ -131,6 +169,39 @@ def cmd_appstore(a):
              "released": (r.get("releaseDate") or "")[:10], "updated": (r.get("currentVersionReleaseDate") or "")[:10],
              "genre": r.get("primaryGenreName"), "url": r.get("trackViewUrl", "").split("?")[0]} for r in data["results"]]
     emit(rows, a, lambda r: f"{r['ratings']:>8} ratings {r['rating']:>4}  {r['price'] or '':8} {r['name'][:45]:45} by {r['seller']} (since {r['released']}, upd {r['updated']})")
+
+
+def cmd_reviews(a):
+    app = a.app
+    if not app.isdigit():
+        hits = get(f"https://itunes.apple.com/search?term={urllib.parse.quote(app)}&entity=software&limit=1&country={a.country}")["results"]
+        if not hits:
+            sys.exit(f"no App Store app found for '{app}'")
+        app, name = str(hits[0]["trackId"]), hits[0]["trackName"]
+    else:
+        name = app
+    rows = []
+    for page in range(1, a.pages + 1):
+        try:
+            feed = get(f"https://itunes.apple.com/{a.country}/rss/customerreviews/page={page}/id={app}/sortby=mostrecent/json")["feed"]
+        except Exception:
+            break
+        entries = feed.get("entry") or []
+        if isinstance(entries, dict):
+            entries = [entries]
+        entries = [e for e in entries if "im:rating" in e]
+        if not entries:
+            break
+        for e in entries:
+            stars = int(e["im:rating"]["label"])
+            if stars <= a.max_stars:
+                rows.append({"stars": stars, "date": e.get("updated", {}).get("label", "")[:10],
+                             "version": e.get("im:version", {}).get("label", ""), "title": e["title"]["label"],
+                             "text": e["content"]["label"][:1200], "votes": int(e.get("im:voteCount", {}).get("label", 0))})
+    if not a.json:
+        dist = {s: sum(r["stars"] == s for r in rows) for s in range(1, 6)}
+        print(f"{name} (id {app}): {len(rows)} reviews kept (max stars {a.max_stars}); by stars {dist}")
+    emit(rows, a, lambda r: f"{r['stars']}* {r['date']} v{r['version']}  {r['title']}\n    {' '.join(r['text'].split())[:300]}")
 
 
 def cmd_npm(a):
@@ -183,7 +254,10 @@ def main():
     p.add_argument("--comments", action="store_true"); p.set_defaults(fn=cmd_hn)
     p = sub.add_parser("reddit", parents=[common]); p.add_argument("query"); p.add_argument("--sub"); p.add_argument("--n", type=int, default=15)
     p.add_argument("--sort", default="relevance", choices=["relevance", "top", "new", "comments"])
-    p.add_argument("--t", default="all", choices=["hour", "day", "week", "month", "year", "all"]); p.set_defaults(fn=cmd_reddit)
+    p.add_argument("--t", default="all", choices=["hour", "day", "week", "month", "year", "all"])
+    p.add_argument("--comments", action="store_true", help="search comments (archive only, needs --sub)"); p.set_defaults(fn=cmd_reddit)
+    p = sub.add_parser("reviews", parents=[common]); p.add_argument("app"); p.add_argument("--pages", type=int, default=10)
+    p.add_argument("--max-stars", type=int, default=5); p.add_argument("--country", default="us"); p.set_defaults(fn=cmd_reviews)
     p = sub.add_parser("appstore", parents=[common]); p.add_argument("query"); p.add_argument("--n", type=int, default=15)
     p.add_argument("--country", default="us"); p.set_defaults(fn=cmd_appstore)
     p = sub.add_parser("npm", parents=[common]); p.add_argument("pkgs", nargs="+"); p.set_defaults(fn=cmd_npm)
