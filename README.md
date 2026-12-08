@@ -29,7 +29,7 @@ Needs [Claude Code](https://claude.com/claude-code) and Python 3.10+. Node.js, `
 CLI (`gh`) and [uv](https://docs.astral.sh/uv/) are optional extras for some signals and MCP servers.
 
 ```bash
-git clone https://github.com/<you>/market-research-kit
+git clone https://github.com/AWTORK/market-research-kit
 cd market-research-kit
 ```
 
